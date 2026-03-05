@@ -1,0 +1,33 @@
+# site.yml
+---
+- name: 部署基础环境到所有服务器
+  hosts: all
+  roles:
+    - common
+
+- name: 部署数据库集群
+  hosts: db
+  roles:
+    - mysql
+
+- name: 部署ProxySQL
+  hosts: proxysql
+  roles:
+    - proxysql
+
+- name: 部署Web服务器集群
+  hosts: web
+  roles:
+    - nginx
+    - php
+
+- name: 部署负载均衡
+  hosts: lb
+  roles:
+    - haproxy
+    - keepalived
+
+- name: 部署Zabbix Agent
+  hosts: all:!zabbix
+  roles:
+    - zabbix_agent

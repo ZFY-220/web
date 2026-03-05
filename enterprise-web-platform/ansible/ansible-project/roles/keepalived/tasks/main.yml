@@ -1,0 +1,26 @@
+# roles/keepalived/tasks/main.yml
+---
+- name: 安装Keepalived
+  yum:
+    name: keepalived
+    state: present
+
+- name: 配置Keepalived（主节点）
+  template:
+    src: keepalived-master.conf.j2
+    dest: /etc/keepalived/keepalived.conf
+  when: inventory_hostname == groups['lb'][0]
+  notify: restart keepalived
+
+- name: 配置Keepalived（备节点）
+  template:
+    src: keepalived-backup.conf.j2
+    dest: /etc/keepalived/keepalived.conf
+  when: inventory_hostname != groups['lb'][0]
+  notify: restart keepalived
+
+- name: 启动Keepalived
+  systemd:
+    name: keepalived
+    state: started
+    enabled: yes

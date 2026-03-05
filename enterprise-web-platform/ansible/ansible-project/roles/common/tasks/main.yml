@@ -1,0 +1,53 @@
+# roles/common/tasks/main.yml
+---
+- name: 关闭防火墙
+  systemd:
+    name: firewalld
+    state: stopped
+    enabled: no
+  ignore_errors: yes
+
+- name: 关闭SELinux
+  selinux:
+    state: disabled
+  ignore_errors: yes
+
+- name: 安装基础工具
+  yum:
+    name:
+      - vim
+      - wget
+      - curl
+      - net-tools
+      - telnet
+      - chrony
+      - epel-release
+    state: present
+
+- name: 配置NTP时间同步
+  template:
+    src: chrony.conf.j2
+    dest: /etc/chrony.conf
+  notify: restart chronyd
+
+- name: 设置时区
+  timezone:
+    name: "{{ timezone }}"
+
+- name: 优化系统参数
+  sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: yes
+  loop:
+    - { name: "net.ipv4.tcp_tw_reuse", value: "1" }
+    - { name: "net.ipv4.tcp_tw_recycle", value: "1" }
+    - { name: "net.ipv4.tcp_fin_timeout", value: "30" }
+    - { name: "net.core.somaxconn", value: "65535" }
+    - { name: "vm.swappiness", value: "10" }
+
+- name: 配置ulimit
+  template:
+    src: limits.conf.j2
+    dest: /etc/security/limits.conf

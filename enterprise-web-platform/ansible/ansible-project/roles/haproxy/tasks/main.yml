@@ -1,0 +1,24 @@
+# roles/haproxy/tasks/main.yml
+---
+- name: 安装HAProxy
+  yum:
+    name: haproxy
+    state: present
+
+- name: 配置HAProxy
+  template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+  notify: restart haproxy
+
+- name: 启动HAProxy
+  systemd:
+    name: haproxy
+    state: started
+    enabled: yes
+
+- name: 配置日志
+  template:
+    src: rsyslog-haproxy.conf.j2
+    dest: /etc/rsyslog.d/haproxy.conf
+  notify: restart rsyslog

@@ -1,0 +1,35 @@
+# roles/php/tasks/main.yml
+---
+- name: 安装PHP和扩展
+  yum:
+    name:
+      - php
+      - php-fpm
+      - php-mysqlnd
+      - php-gd
+      - php-xml
+      - php-mbstring
+      - php-ldap
+      - php-json
+      - php-opcache
+      - php-curl
+      - php-zip
+    state: present
+
+- name: 配置PHP-FPM
+  template:
+    src: www.conf.j2
+    dest: /etc/php-fpm.d/www.conf
+  notify: restart php-fpm
+
+- name: 配置PHP
+  template:
+    src: php.ini.j2
+    dest: /etc/php.ini
+  notify: restart php-fpm
+
+- name: 启动PHP-FPM
+  systemd:
+    name: php-fpm
+    state: started
+    enabled: yes

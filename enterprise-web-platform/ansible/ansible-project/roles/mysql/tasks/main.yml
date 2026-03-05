@@ -1,0 +1,57 @@
+# roles/mysql/tasks/main.yml
+---
+- name: 安装MariaDB
+  yum:
+    name:
+      - mariadb-server
+      - mariadb
+      - MySQL-python
+    state: present
+
+- name: 配置MySQL
+  template:
+    src: my.cnf.j2
+    dest: /etc/my.cnf
+  notify: restart mariadb
+
+- name: 启动MySQL
+  systemd:
+    name: mariadb
+    state: started
+    enabled: yes
+
+- name: 设置root密码
+  mysql_user:
+    name: root
+    password: "{{ mysql_root_password }}"
+    host_all: yes
+    login_unix_socket: /var/lib/mysql/mysql.sock
+
+- name: 创建应用数据库
+  mysql_db:
+    name: "{{ mysql_database }}"
+    state: present
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+
+- name: 创建应用用户
+  mysql_user:
+    name: "{{ mysql_app_user }}"
+    password: "{{ mysql_app_password }}"
+    priv: "{{ mysql_database }}.*:ALL"
+    host: '%'
+    state: present
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+
+# 主库特有任务
+- name: 配置主库复制用户
+  mysql_user:
+    name: repl
+    password: "Repl@123"
+    priv: "*.*:REPLICATION SLAVE"
+    host: '%'
+    state: present
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+  when: inventory_hostname in groups['db_master']

@@ -1,0 +1,44 @@
+# roles/nginx/tasks/main.yml
+---
+- name: 安装Nginx
+  yum:
+    name: nginx
+    state: present
+
+- name: 配置Nginx主配置
+  template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+  notify: reload nginx
+
+- name: 配置虚拟主机
+  template:
+    src: vhost.conf.j2
+    dest: /etc/nginx/conf.d/wordpress.conf
+  notify: reload nginx
+
+- name: 创建网站目录
+  file:
+    path: /var/www/html
+    state: directory
+    owner: nginx
+    group: nginx
+    mode: '0755'
+
+- name: 启动Nginx
+  systemd:
+    name: nginx
+    state: started
+    enabled: yes
+
+# roles/nginx/handlers/main.yml
+---
+- name: reload nginx
+  systemd:
+    name: nginx
+    state: reloaded
+
+- name: restart nginx
+  systemd:
+    name: nginx
+    state: restarted

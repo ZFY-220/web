@@ -1,0 +1,24 @@
+# 全局配置
+domain: "example.com"
+timezone: "Asia/Shanghai"
+
+# 数据库配置
+mysql_root_password: "Root@123456"
+mysql_app_user: "app_user"
+mysql_app_password: "App@123456"
+mysql_database: "wordpress"
+
+# ProxySQL配置
+proxysql_admin_user: "admin"
+proxysql_admin_password: "admin"
+proxysql_monitor_user: "monitor"
+proxysql_monitor_password: "Monitor@123"
+
+# Zabbix配置
+zabbix_server_ip: "192.168.51.40"
+zabbix_agent_version: "6.0"
+
+# 网络配置
+vip_address: "192.168.51.100"
+vip_netmask: "24"
+vip_interface: "ens33"

@@ -1,0 +1,66 @@
+# roles/proxysql/tasks/main.yml
+---
+- name: 下载ProxySQL
+  get_url:
+    url: "https://github.com/sysown/proxysql/releases/download/v2.4.4/proxysql-2.4.4-1-centos7.x86_64.rpm"
+    dest: /tmp/proxysql.rpm
+
+- name: 安装ProxySQL
+  yum:
+    name: /tmp/proxysql.rpm
+    state: present
+
+- name: 启动ProxySQL
+  systemd:
+    name: proxysql
+    state: started
+    enabled: yes
+
+- name: 等待ProxySQL启动
+  wait_for:
+    port: 6032
+    delay: 3
+
+- name: 配置后端服务器
+  shell: |
+    mysql -uadmin -padmin -h127.0.0.1 -P6032 -e "
+    DELETE FROM mysql_servers WHERE hostgroup_id IN (10,20);
+    INSERT INTO mysql_servers(hostgroup_id,hostname,port) VALUES (10,'{{ groups['db_master'][0] }}',3306);
+    INSERT INTO mysql_servers(hostgroup_id,hostname,port) VALUES (20,'{{ groups['db_slave'][0] }}',3306);
+    INSERT INTO mysql_servers(hostgroup_id,hostname,port) VALUES (20,'{{ groups['db_slave'][1] }}',3306);
+    LOAD MYSQL SERVERS TO RUNTIME;
+    SAVE MYSQL SERVERS TO DISK;
+    "
+
+- name: 配置监控用户
+  shell: |
+    mysql -uadmin -padmin -h127.0.0.1 -P6032 -e "
+    UPDATE global_variables SET variable_value='{{ proxysql_monitor_user }}' WHERE variable_name='mysql-monitor_username';
+    UPDATE global_variables SET variable_value='{{ proxysql_monitor_password }}' WHERE variable_name='mysql-monitor_password';
+    LOAD MYSQL VARIABLES TO RUNTIME;
+    SAVE MYSQL VARIABLES TO DISK;
+    "
+
+- name: 配置读写分离规则
+  shell: |
+    mysql -uadmin -padmin -h127.0.0.1 -P6032 -e "
+    DELETE FROM mysql_query_rules WHERE rule_id IN (1,2,3);
+    INSERT INTO mysql_query_rules (rule_id,active,match_pattern,destination_hostgroup,apply) 
+    VALUES (1,1,'^SELECT.*FOR UPDATE$',10,1);
+    INSERT INTO mysql_query_rules (rule_id,active,match_pattern,destination_hostgroup,apply) 
+    VALUES (2,1,'^SELECT',20,1);
+    INSERT INTO mysql_query_rules (rule_id,active,match_pattern,destination_hostgroup,apply) 
+    VALUES (3,1,'^(INSERT|UPDATE|DELETE|REPLACE|CALL|UNION|CREATE|DROP|ALTER)',10,1);
+    LOAD MYSQL QUERY RULES TO RUNTIME;
+    SAVE MYSQL QUERY RULES TO DISK;
+    "
+
+- name: 配置应用用户
+  shell: |
+    mysql -uadmin -padmin -h127.0.0.1 -P6032 -e "
+    DELETE FROM mysql_users WHERE username='{{ mysql_app_user }}';
+    INSERT INTO mysql_users(username,password,default_hostgroup) 
+    VALUES ('{{ mysql_app_user }}','{{ mysql_app_password }}',10);
+    LOAD MYSQL USERS TO RUNTIME;
+    SAVE MYSQL USERS TO DISK;
+    "

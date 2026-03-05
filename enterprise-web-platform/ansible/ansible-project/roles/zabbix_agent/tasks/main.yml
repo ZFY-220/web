@@ -1,0 +1,29 @@
+# roles/zabbix_agent/tasks/main.yml
+---
+- name: 安装Zabbix源
+  rpm:
+    name: "https://repo.zabbix.com/zabbix/{{ zabbix_agent_version }}/rhel/7/x86_64/zabbix-release-{{ zabbix_agent_version }}-4.el7.noarch.rpm"
+    state: present
+
+- name: 安装Zabbix Agent2
+  yum:
+    name: zabbix-agent2
+    state: present
+
+- name: 配置Agent
+  template:
+    src: zabbix_agent2.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.conf
+  notify: restart zabbix-agent2
+
+- name: 启动Agent
+  systemd:
+    name: zabbix-agent2
+    state: started
+    enabled: yes
+
+- name: 配置自定义监控项
+  template:
+    src: userparameter.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.d/userparameter.conf
+  notify: restart zabbix-agent2
